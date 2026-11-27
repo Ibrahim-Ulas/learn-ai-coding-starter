@@ -42,6 +42,8 @@ CASES = [
     ("hallucinate(nope)✨", "runtime", 1, "undefined variable 'nope'"),
     ("hallucinate(later())✨\nclanker later() {\n}", "runtime", 1, "undefined variable 'later'"),
     ("clanker f() {\n}\nf = 2✨", "runtime", 3, "cannot assign to immutable binding 'f'"),
+    ("loadbearing x = 1✨\nx = 2✨", "runtime", 2, "cannot assign to loadbearing 'x'"),
+    ("loadbearing x = 1✨\nslop x = 2✨", "runtime", 2, "'x' is already declared in this scope"),
     ("slop x = 1✨\nslop x = 2✨", "runtime", 2, "'x' is already declared in this scope"),
     ("vibe 1 {\n}", "runtime", 1, "vibe condition must be a boolean, got number"),
     (
@@ -63,6 +65,12 @@ CASES = [
         "runtime",
         1,
         "operands of '+' must both be numbers or both be strings, got string and number",
+    ),
+    (
+        "hallucinate(1 / 0)✨",
+        "runtime",
+        1,
+        "division by zero",
     ),
 ]
 
@@ -86,3 +94,11 @@ def test_python_recursion_limit_is_reported_as_stack_overflow(monkeypatch: pytes
     monkeypatch.setattr(interpreter, "MAX_CALL_DEPTH", 10**9)
     source = "clanker forever(n) {\n    ship forever(n + 1)✨\n}\nforever(0)✨"
     assert run_source(source).stderr == "SlopLang runtime error at line 2: stack overflow\n"
+
+
+def test_division_by_zero_runtime_error():
+    result = run_source("hallucinate(42)✨\nhallucinate(10 / 0)✨")
+    assert result.stdout == "42\n"
+    assert result.stderr == "SlopLang runtime error at line 2: division by zero\n"
+    assert result.exit_code == 1
+    assert "Traceback" not in result.stderr

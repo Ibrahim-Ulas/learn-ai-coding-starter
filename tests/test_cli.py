@@ -34,3 +34,30 @@ def test_missing_file_and_usage():
     missing = run_cli(str(ROOT / "nope.slop"))
     assert missing.returncode == 2
     assert "could not read" in missing.stderr
+
+
+def test_check_valid_file_does_not_execute(tmp_path: Path):
+    program = tmp_path / "valid.slop"
+    program.write_text("hallucinate(“executed”)✨\n", encoding="utf-8")
+    completed = run_cli("--check", str(program))
+    assert completed.returncode == 0
+    assert completed.stdout == ""
+    assert completed.stderr == ""
+
+
+def test_check_syntax_error(tmp_path: Path):
+    program = tmp_path / "invalid.slop"
+    program.write_text("slop value = ✨\n", encoding="utf-8")
+    completed = run_cli("--check", str(program))
+    assert completed.returncode == 1
+    assert completed.stdout == ""
+    assert "SlopLang syntax error" in completed.stderr
+
+
+def test_check_does_not_trigger_runtime_error(tmp_path: Path):
+    program = tmp_path / "runtime_err.slop"
+    program.write_text("hallucinate(undefined_variable)✨\n", encoding="utf-8")
+    completed = run_cli("--check", str(program))
+    assert completed.returncode == 0
+    assert completed.stdout == ""
+    assert completed.stderr == ""

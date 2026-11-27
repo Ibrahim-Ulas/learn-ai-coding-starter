@@ -19,6 +19,9 @@ def fails(source: str) -> str:
     ("expression", "expected"),
     [
         ("7 / 2", "3"),
+        ("-7 / 2", "-3"),
+        ("7 / -2", "-3"),
+        ("-7 / -2", "3"),
         ("2 - 3 * 4", "-10"),
         ("(2 - 3) * 4", "-4"),
         ("--5", "5"),
@@ -69,6 +72,18 @@ def test_assignment_walks_up_the_scope_chain():
 }
 hallucinate(x)✨"""
     assert run(source) == "2\n"
+
+
+def test_loadbearing_scoping_and_shadowing():
+    source = """loadbearing X = 1✨
+hallucinate(X)✨
+{
+    slop X = 2✨
+    X = 3✨
+    hallucinate(X)✨
+}
+hallucinate(X)✨"""
+    assert run(source) == "1\n3\n1\n"
 
 
 def test_loop_body_is_a_fresh_scope_each_iteration():
@@ -145,6 +160,20 @@ hallucinate(f())✨
 hallucinate(f)✨
 hallucinate(hallucinate)✨"""
     assert run(source) == "0\n-42\nstr\n✅\n❌\nnil\n<clanker f>\n<clanker hallucinate>\n"
+
+
+@pytest.mark.parametrize(
+    ("call", "expected"),
+    [
+        ("hallucinate()", "\n"),
+        ("hallucinate(1)", "1\n"),
+        ("hallucinate(1, 2, 3)", "1 2 3\n"),
+        ("hallucinate(“a”, f, ✅, ❌, nothing())", "a <clanker f> ✅ ❌ nil\n"),
+    ],
+)
+def test_hallucinate_joins_any_number_of_arguments_with_spaces(call: str, expected: str):
+    source = f"clanker f() {{ }}\nclanker nothing() {{ }}\n{call}✨"
+    assert run(source) == expected
 
 
 def test_variation_selector_after_emoji_is_accepted():

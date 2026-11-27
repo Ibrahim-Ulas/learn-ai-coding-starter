@@ -20,6 +20,10 @@ def test_keywords_operators_and_emoji():
         TokenType.SPARKLES,
         TokenType.EOF,
     ]
+    assert types("loadbearing") == [
+        TokenType.LOADBEARING,
+        TokenType.EOF,
+    ]
 
 
 def test_two_character_operators_are_greedy():
@@ -51,6 +55,36 @@ def test_string_may_contain_em_dash_and_opening_quote():
     assert tokenize("“x — “y”")[0].literal == "x — “y"
 
 
+def test_comment_newline_advances_line_count():
+    tokens = tokenize("— first\n— second\nx✨")
+    assert tokens[0] == Token(TokenType.IDENTIFIER, "x", None, 3)
+    assert tokens[-1] == Token(TokenType.EOF, "", None, 3)
+
+
+def test_comment_at_end_of_source_does_not_advance_line_count():
+    tokens = tokenize("x✨ — trailing comment")
+    assert tokens[-1] == Token(TokenType.EOF, "", None, 1)
+
+
+def test_error_after_comment_reports_correct_line():
+    with pytest.raises(LexicalError) as info:
+        tokenize("— comment\n$")
+    assert info.value.line == 2
+
+
+@pytest.mark.parametrize(
+    ("source", "literal"),
+    [
+        ("“a\\nb”", "a\nb"),
+        ("“a\\tb”", "a\tb"),
+        ("“a\\”b”", "a”b"),
+        ("“a\\\\b”", "a\\b"),
+    ],
+)
+def test_string_escapes_are_decoded(source: str, literal: str):
+    assert tokenize(source)[0].literal == literal
+
+
 @pytest.mark.parametrize(
     ("source", "line", "message"),
     [
@@ -65,6 +99,7 @@ def test_string_may_contain_em_dash_and_opening_quote():
         ("“a\\", 1, "unterminated string"),
         ("a & b", 1, "unexpected character '&', did you mean '&&'?"),
         ("a | b", 1, "unexpected character '|', did you mean '||'?"),
+        ("a $ b", 1, "unexpected character '$'"),
     ],
 )
 def test_lexical_errors(source: str, line: int, message: str):

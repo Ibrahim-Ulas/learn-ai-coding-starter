@@ -61,7 +61,13 @@ class Interpreter:
         match statement:
             case VarDecl(name, initializer, mutable):
                 value = self.evaluate(initializer)
-                self.environment.declare(name.lexeme, value, mutable, name.line)
+                self.environment.declare(
+                    name.lexeme,
+                    value,
+                    mutable,
+                    name.line,
+                    is_loadbearing=not mutable,
+                )
             case Assign(name, _, value_expr):
                 value = self.evaluate(value_expr)
                 self.environment.assign(name.lexeme, value, name.line)
@@ -73,13 +79,12 @@ class Interpreter:
                 elif else_branch is not None:
                     self.execute_block(else_branch, Environment(self.environment))
             case While(condition, body):
-                self.execute_block(body, Environment(self.environment))
                 while self.condition(condition, "ralph"):
                     self.execute_block(body, Environment(self.environment))
             case Ship(_, value_expr):
                 raise ShipSignal(self.evaluate(value_expr))
             case Block():
-                self.execute_block(statement, Environment(self.globals))
+                self.execute_block(statement, Environment(self.environment))
             case FunctionDecl(name, _, _):
                 self.environment.declare(name.lexeme, SlopFunction(statement), False, name.line)
             case _:
@@ -131,7 +136,14 @@ class Interpreter:
                     f"operand of unary '-' must be a number, got {type_name(operand)}",
                 )
             return -operand
-        raise SlopRuntimeError(operator.line, "unary '!' is not implemented")
+        if operator.type is TokenType.BANG:
+            if not isinstance(operand, bool):
+                raise SlopRuntimeError(
+                    operator.line,
+                    f"operand of unary '!' must be a boolean, got {type_name(operand)}",
+                )
+            return not operand
+        raise SlopRuntimeError(operator.line, f"unknown unary operator '{operator.lexeme}'")
 
     def logical(self, left_expr: Expr, operator: Token, right_expr: Expr) -> Value:
         left = self.evaluate(left_expr)
@@ -174,7 +186,11 @@ class Interpreter:
             case TokenType.STAR:
                 return left * right
             case TokenType.SLASH:
-                return left // right
+                if right == 0:
+                    raise SlopRuntimeError(operator.line, "division by zero")
+                # Truncate toward zero, unlike Python's floor division.
+                quotient = abs(left) // abs(right)
+                return quotient if (left < 0) == (right < 0) else -quotient
             case TokenType.LESS:
                 return left < right
             case TokenType.LESS_EQUAL:
@@ -199,7 +215,7 @@ class Interpreter:
 
     def call(self, function: Value, arguments: list[Value], paren: Token) -> Value:
         if isinstance(function, Builtin):
-            return function.call(arguments, paren.line)
+            return function.call(tuple(arguments), paren.line)
         if not isinstance(function, SlopFunction):
             raise SlopRuntimeError(paren.line, f"can only call clankers, got {type_name(function)}")
 
@@ -235,10 +251,8 @@ class Interpreter:
             self.environment = previous
             self.call_depth -= 1
 
-    def hallucinate(self, arguments: list[Value], line: int) -> Value:
-        if len(arguments) != 1:
-            raise SlopRuntimeError(line, "hallucinate expects 1 argument")
-        self.out.write(stringify(arguments[0]) + "\n")
+    def hallucinate(self, arguments: tuple[Value, ...], _line: int) -> Value:
+        self.out.write(" ".join(stringify(argument) for argument in arguments) + "\n")
         return None
 
 

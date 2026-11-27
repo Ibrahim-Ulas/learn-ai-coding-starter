@@ -1,0 +1,4 @@
+— Different types are never equal, even when Python would say otherwise.
+hallucinate(1 == 1)✨
+hallucinate(1 == “1”)✨
+hallucinate(✅ == 1)✨
