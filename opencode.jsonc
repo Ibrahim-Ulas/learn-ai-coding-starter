@@ -16,5 +16,18 @@
     { "action": "subagent", "resource": "explore", "effect": "deny" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "skill", "resource": "create-test-program", "effect": "ask" }
-  ]
+  ],
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "notion": {
+        "type": "remote",
+        "url": "https://mcp.notion.com/mcp",
+        "disabled": true
+      }
+    }
+  }
 }

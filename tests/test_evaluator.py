@@ -86,6 +86,16 @@ hallucinate(X)✨"""
     assert run(source) == "1\n3\n1\n"
 
 
+def test_variable_function_and_parameter_names_may_contain_digits():
+    source = """clanker add2(left1, right2) {
+    ship left1 + right2✨
+}
+slop score2 = add2(20, 22)✨
+score2 = score2 + 0✨
+hallucinate(score2)✨"""
+    assert run(source) == "42\n"
+
+
 def test_loop_body_is_a_fresh_scope_each_iteration():
     source = """slop i = 0✨
 ralph i < 3 {

@@ -1,0 +1,26 @@
+Script started on 2026-11-02 17:45:56+03:00 [COMMAND="bootdev" <not executed on terminal>]
+yn]11;?\[6nThe official CLI for Boot.dev. This program is meant
+as a companion app (not a replacement) for the website.
+
+Usage:
+  bootdev [command]
+
+Available Commands:
+  completion  Generate the autocompletion script for the specified shell
+  config      Change configuration of the CLI
+  help        Help about any command
+  login       Authenticate the CLI with your account
+  logout      Disconnect the CLI from your account
+  run         Run a lesson without submitting. Runs your next lesson when no UUID is given
+  status      Show authentication and CLI version status
+  submit      Submit a lesson. Submits your next lesson when no UUID is given
+  upgrade     Install the latest version of the CLI
+
+Flags:
+      --config string   config file (default $HOME/.bootdev.yaml or $XDG_CONFIG_HOME/bootdev/config.yaml)
+  -h, --help            help for bootdev
+  -v, --version         version for bootdev
+
+Use "bootdev [command] --help" for more information about a command.
+
+Script done on 2026-11-02 17:46:01+03:00 [COMMAND_EXIT_CODE="0"]

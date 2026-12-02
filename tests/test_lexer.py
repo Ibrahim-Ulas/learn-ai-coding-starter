@@ -51,6 +51,25 @@ def test_hallucinate_is_an_identifier_not_a_keyword():
     assert tokenize("hallucinate")[0].type is TokenType.IDENTIFIER
 
 
+def test_identifiers_may_contain_digits_after_the_first_character():
+    tokens = tokenize("score2 _x1 add2")
+    assert [(token.type, token.lexeme) for token in tokens] == [
+        (TokenType.IDENTIFIER, "score2"),
+        (TokenType.IDENTIFIER, "_x1"),
+        (TokenType.IDENTIFIER, "add2"),
+        (TokenType.EOF, ""),
+    ]
+
+
+def test_identifiers_cannot_start_with_a_digit():
+    tokens = tokenize("2fast")
+    assert [(token.type, token.lexeme) for token in tokens] == [
+        (TokenType.NUMBER, "2"),
+        (TokenType.IDENTIFIER, "fast"),
+        (TokenType.EOF, ""),
+    ]
+
+
 def test_string_may_contain_em_dash_and_opening_quote():
     assert tokenize("“x — “y”")[0].literal == "x — “y"
 
